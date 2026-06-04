@@ -18,22 +18,18 @@ endif()
 # other transport-adjacent plugins (noise/quic/tls).
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(ZSTD REQUIRED libzstd)
+pkg_check_modules(ZSTD REQUIRED IMPORTED_TARGET libzstd)
 
 add_library(goodnet_raw_inject_objects OBJECT
     raw_inject.cpp
 )
 target_link_libraries(goodnet_raw_inject_objects PUBLIC
-    GoodNet::sdk Threads::Threads)
+    GoodNet::sdk Threads::Threads PkgConfig::ZSTD)
 target_compile_features(goodnet_raw_inject_objects PUBLIC cxx_std_23)
 target_compile_options(goodnet_raw_inject_objects PRIVATE
     -Wall -Wextra -Wpedantic -Wno-unused-parameter)
 target_include_directories(goodnet_raw_inject_objects
-    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR}
-    PRIVATE ${ZSTD_INCLUDE_DIRS})
-if(ZSTD_CFLAGS)
-    target_compile_options(goodnet_raw_inject_objects PRIVATE ${ZSTD_CFLAGS})
-endif()
+    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(goodnet_raw_inject_objects PROPERTIES
     POSITION_INDEPENDENT_CODE ON)
 
@@ -41,12 +37,7 @@ add_plugin(goodnet_link_raw_inject
     plugin_entry.cpp
 )
 target_link_libraries(goodnet_link_raw_inject
-    PRIVATE goodnet_raw_inject_objects Threads::Threads ${ZSTD_LIBRARIES})
-target_include_directories(goodnet_link_raw_inject
-    PRIVATE ${ZSTD_INCLUDE_DIRS})
-if(ZSTD_CFLAGS)
-    target_compile_options(goodnet_link_raw_inject PRIVATE ${ZSTD_CFLAGS})
-endif()
+    PRIVATE goodnet_raw_inject_objects Threads::Threads PkgConfig::ZSTD)
 
 if(GOODNET_BUILD_TESTS)
     add_subdirectory(tests)
